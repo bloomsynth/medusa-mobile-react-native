@@ -1,0 +1,53 @@
+# Native smoke test: the app starts, loads the seeded Medusa catalog, and the
+# main screens and the add-to-cart flow render. Runs in CI on an Android
+# emulator and an iOS simulator against scripts/ci/medusa-backend.sh.
+#
+# Run locally against a seeded backend with an installed release build, passing
+# the Android applicationId or iOS bundle identifier:
+#   maestro test -e APP_ID=<app id> e2e/maestro
+appId: ${APP_ID}
+name: Smoke test
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Search products'
+    timeout: 60000
+- takeScreenshot: 01-home
+
+# Main tabs, with categories from the backend.
+- tapOn: 'Categories'
+- extendedWaitUntil:
+    visible: 'Shirts'
+    timeout: 30000
+- takeScreenshot: 02-categories
+- tapOn: 'Collections'
+- takeScreenshot: 03-collections
+- tapOn: 'Profile'
+- assertVisible: 'Sign in to view your profile and orders'
+- takeScreenshot: 04-profile
+- tapOn: 'Home'
+
+# Catalog from the backend, then product detail.
+- scrollUntilVisible:
+    element: 'Medusa Sweatpants'
+    direction: DOWN
+    timeout: 60000
+- tapOn: 'Medusa Sweatpants'
+- extendedWaitUntil:
+    visible: 'Select Size'
+    timeout: 30000
+- takeScreenshot: 05-product
+
+# Add a variant to the cart and open the cart.
+- tapOn: 'M'
+- tapOn: 'Add to cart'
+- extendedWaitUntil:
+    visible: 'View cart'
+    timeout: 30000
+- tapOn: 'View cart'
+- extendedWaitUntil:
+    visible: 'Checkout'
+    timeout: 30000
+- assertVisible: 'Medusa Sweatpants'
+- takeScreenshot: 06-cart

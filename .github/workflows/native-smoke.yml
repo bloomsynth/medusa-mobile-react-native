@@ -1,0 +1,238 @@
+name: Native smoke test
+
+# Builds release versions of the Android and iOS apps, starts a seeded Medusa
+# backend (the version @medusajs/js-sdk is pinned to), and runs the Maestro flow
+# in e2e/maestro on an Android emulator and an iOS simulator. Dependency, React
+# Native, and Medusa upgrades rely on this to catch native build and runtime
+# breakage that lint, types, and Jest cannot.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAESTRO_CLI_NO_ANALYTICS: 'true'
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+
+jobs:
+  android:
+    name: Android build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/medusa_ci
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules/@angular
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Use project npm version
+        run: npm install --global "$(node --print "require('./package.json').packageManager")"
+      - name: Install dependencies
+        run: npm ci
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@7296c772c13d12d9871528814b51fb2143c138ef # v6.4.1
+
+      - name: Start Medusa backend
+        id: medusa
+        run: scripts/ci/medusa-backend.sh
+      - name: Configure app environment
+        env:
+          PUBLISHABLE_API_KEY: ${{ steps.medusa.outputs.publishable_key }}
+        run: |
+          # 10.0.2.2 is the host machine from the Android emulator.
+          {
+            echo "MEDUSA_BACKEND_URL=http://10.0.2.2:9000"
+            echo "PUBLISHABLE_API_KEY=$PUBLISHABLE_API_KEY"
+            echo "DEFAULT_LOCALE=en-US"
+            echo "STRIPE_PUBLISHABLE_KEY="
+          } > .env
+
+      - name: Build release APK
+        working-directory: android
+        run: >-
+          ./gradlew assembleRelease
+          -PreactNativeArchitectures=x86_64
+          -PallowCleartextTraffic=true
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+
+      - name: Install Maestro
+        run: scripts/ci/install-maestro.sh
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            maestro test --env APP_ID=$(sed -n 's/^ *applicationId "\(.*\)"$/\1/p' android/app/build.gradle) --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro
+
+      - name: Upload smoke test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-smoke-results
+          path: |
+            build/maestro
+            ${{ runner.temp }}/medusa.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  ios:
+    name: iOS build and smoke test
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Use project npm version
+        run: npm install --global "$(node --print "require('./package.json').packageManager")"
+      - name: Install dependencies
+        run: npm ci
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+      - name: Install Ruby gems
+        run: bundle install
+
+      - name: Start PostgreSQL
+        run: |
+          brew install postgresql@17
+          brew services start postgresql@17
+          pg_bin="$(brew --prefix postgresql@17)/bin"
+          echo "$pg_bin" >> "$GITHUB_PATH"
+          for _ in $(seq 1 30); do "$pg_bin/pg_isready" --host localhost && break; sleep 1; done
+          echo "DATABASE_URL=postgres://$(whoami)@localhost:5432/medusa_ci" >> "$GITHUB_ENV"
+      - name: Start Medusa backend
+        id: medusa
+        run: scripts/ci/medusa-backend.sh
+      - name: Configure app environment
+        env:
+          PUBLISHABLE_API_KEY: ${{ steps.medusa.outputs.publishable_key }}
+        run: |
+          {
+            echo "MEDUSA_BACKEND_URL=http://localhost:9000"
+            echo "PUBLISHABLE_API_KEY=$PUBLISHABLE_API_KEY"
+            echo "DEFAULT_LOCALE=en-US"
+            echo "STRIPE_PUBLISHABLE_KEY="
+          } > .env
+
+      - name: Install pods
+        working-directory: ios
+        run: bundle exec pod install
+      - name: Check that pod install left the iOS project unchanged
+        id: pods
+        run: |
+          if git diff --quiet -- ios; then
+            echo "Podfile.lock and the Xcode project are up to date."
+            exit 0
+          fi
+          mkdir -p build/pods
+          git diff -- ios > build/pods/pod-install.patch
+          cp ios/Podfile.lock build/pods/
+          echo "::warning title=Podfile.lock is out of date::pod install changed the iOS project. Download the ios-pod-install-changes artifact and commit its Podfile.lock (or apply pod-install.patch)."
+          git diff --stat -- ios
+      - name: Upload pod install changes
+        if: ${{ hashFiles('build/pods/pod-install.patch') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-pod-install-changes
+          path: build/pods
+          retention-days: 14
+
+      - name: Build release app for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/RnStarterMedusa.xcworkspace \
+            -scheme RnStarterMedusa \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            build | xcbeautify --renderer github-actions
+
+      - name: Install Maestro
+        run: scripts/ci/install-maestro.sh
+      - name: Boot simulator
+        run: |
+          udid="$(xcrun simctl list devices available --json | node --eval '
+            let s = ""; process.stdin.on("data", c => (s += c)).on("end", () => {
+              const runtimes = Object.entries(JSON.parse(s).devices)
+                .filter(([r]) => r.includes("iOS"))
+                .sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true }));
+              for (const [, devices] of runtimes) {
+                const d = devices.find(d => /^iPhone \d+$/.test(d.name)) ?? devices.find(d => d.name.startsWith("iPhone"));
+                if (d) { console.error(`Using ${d.name} (${d.udid})`); console.log(d.udid); return; }
+              }
+              process.exit(1);
+            });')"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+      - name: Run smoke test on simulator
+        run: |
+          app=ios/build/Build/Products/Release-iphonesimulator/RnStarterMedusa.app
+          app_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+          xcrun simctl install "$SIMULATOR_UDID" "$app"
+          maestro --device "$SIMULATOR_UDID" test --env APP_ID="$app_id" --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro
+
+      - name: Upload smoke test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-smoke-results
+          path: |
+            build/maestro
+            ${{ runner.temp }}/medusa.log
+          if-no-files-found: ignore
+          retention-days: 14
