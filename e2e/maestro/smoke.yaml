@@ -34,16 +34,23 @@ name: Smoke test
 - tapOn:
     id: 'tab-Home'
 
-# Catalog from the backend, then product detail.
-- scrollUntilVisible:
-    element: '.*Medusa Sweatpants.*'
-    direction: DOWN
-    timeout: 60000
+# Catalog from the backend: find a product with search, then open it.
+- extendedWaitUntil:
+    visible: '.*Medusa T-Shirt.*'
+    timeout: 30000
+- tapOn: 'Search products'
+- tapOn:
+    id: 'search-input'
+- inputText: 'Sweatpants'
+- extendedWaitUntil:
+    visible: '.*Medusa Sweatpants.*'
+    timeout: 30000
+- takeScreenshot: 05-search
 - tapOn: '.*Medusa Sweatpants.*'
 - extendedWaitUntil:
     visible: 'Select Size'
     timeout: 30000
-- takeScreenshot: 05-product
+- takeScreenshot: 06-product
 
 # Add a variant to the cart and open the cart.
 - tapOn: 'M'
@@ -56,4 +63,4 @@ name: Smoke test
     visible: 'Checkout'
     timeout: 30000
 - assertVisible: '.*Medusa Sweatpants.*'
-- takeScreenshot: 06-cart
+- takeScreenshot: 07-cart

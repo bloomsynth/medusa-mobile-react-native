@@ -152,7 +152,8 @@ with the starter's demo seed, at the version `@medusajs/js-sdk` is pinned to
 (`scripts/ci/medusa-backend.sh`), builds a release app pointed at it, and runs the
 [Maestro](https://maestro.dev) flows in `e2e/maestro` on an Android emulator and
 an iOS simulator. The flow checks that the app starts, the catalog and categories
-load, the main tabs render, and a product variant can be added to the cart.
+load, the main tabs render, search finds a product, and a variant can be added
+to the cart.
 
 Screenshots, Maestro debug output, and the backend log are uploaded as workflow
 artifacts. CI caches Gradle outputs, the emulator snapshot, CocoaPods, Xcode
