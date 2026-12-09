@@ -5,10 +5,31 @@ name: Native smoke test
 # in e2e/maestro on an Android emulator and an iOS simulator. Dependency, React
 # Native, and Medusa upgrades rely on this to catch native build and runtime
 # breakage that lint, types, and Jest cannot.
+#
+# It takes 15-45 minutes, so pull requests run it only when dependencies, native
+# projects, build configuration, or the smoke test itself change. Run it by hand
+# from the Actions tab for anything else. The weekly run on main also refreshes
+# the caches (Gradle, Xcode compilation, CocoaPods) that pull requests restore.
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
+      - android/**
+      - ios/**
+      - Gemfile
+      - Gemfile.lock
+      - app.json
+      - index.js
+      - babel.config.js
+      - metro.config.js
+      - react-native.config.js
+      - e2e/**
+      - scripts/ci/**
+      - .github/workflows/native-smoke.yml
+  schedule:
+    # Sundays 16:23 UTC (21:53 IST), ahead of Monday's dependency updates.
+    - cron: '23 16 * * 0'
   workflow_dispatch:
 
 permissions:
