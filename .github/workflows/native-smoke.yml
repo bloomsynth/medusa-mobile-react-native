@@ -58,6 +58,11 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@7296c772c13d12d9871528814b51fb2143c138ef # v6.4.1
 
+      - name: Cache Medusa backend dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/medusa-backend/node_modules
+          key: medusa-backend-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/ci/medusa-backend.sh') }}
       - name: Start Medusa backend
         id: medusa
         run: scripts/ci/medusa-backend.sh
@@ -76,7 +81,7 @@ jobs:
       - name: Build release APK
         working-directory: android
         run: >-
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease --build-cache
           -PreactNativeArchitectures=x86_64
           -PallowCleartextTraffic=true
       - name: Upload APK
@@ -93,6 +98,26 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Cache emulator snapshot
+        id: avd-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-35-x86_64-google_apis-pixel_6
+      - name: Create emulator snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          force-avd-creation: false
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: echo "Created emulator snapshot."
       - name: Run smoke test on emulator
         uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
         with:
@@ -100,8 +125,9 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          force-avd-creation: false
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r android/app/build/outputs/apk/release/app-release.apk
             maestro test --env APP_ID=$(sed -n 's/^ *applicationId "\(.*\)"$/\1/p' android/app/build.gradle) --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro
@@ -121,6 +147,9 @@ jobs:
     name: iOS build and smoke test
     runs-on: macos-26
     timeout-minutes: 120
+    env:
+      USE_CCACHE: '1'
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -151,6 +180,11 @@ jobs:
           echo "$pg_bin" >> "$GITHUB_PATH"
           for _ in $(seq 1 30); do "$pg_bin/pg_isready" --host localhost && break; sleep 1; done
           echo "DATABASE_URL=postgres://$(whoami)@localhost:5432/medusa_ci" >> "$GITHUB_ENV"
+      - name: Cache Medusa backend dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/medusa-backend/node_modules
+          key: medusa-backend-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/ci/medusa-backend.sh') }}
       - name: Start Medusa backend
         id: medusa
         run: scripts/ci/medusa-backend.sh
@@ -165,6 +199,22 @@ jobs:
             echo "STRIPE_PUBLISHABLE_KEY="
           } > .env
 
+      - name: Install ccache
+        run: brew install ccache
+      - name: Cache ccache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ios-ccache-${{ github.run_id }}
+          restore-keys: ios-ccache-
+      - name: Cache CocoaPods
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: ios-pods-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'package-lock.json') }}
+          restore-keys: ios-pods-
       - name: Install pods
         working-directory: ios
         run: bundle exec pod install
@@ -192,22 +242,6 @@ jobs:
           path: build/pods
           retention-days: 14
 
-      - name: Start booting the simulator
-        run: |
-          udid="$(xcrun simctl list devices available --json | node --eval '
-            let s = ""; process.stdin.on("data", c => (s += c)).on("end", () => {
-              const runtimes = Object.entries(JSON.parse(s).devices)
-                .filter(([r]) => r.includes("iOS"))
-                .sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true }));
-              for (const [, devices] of runtimes) {
-                const d = devices.find(d => /^iPhone \d+$/.test(d.name)) ?? devices.find(d => d.name.startsWith("iPhone"));
-                if (d) { console.error(`Using ${d.name} (${d.udid})`); console.log(d.udid); return; }
-              }
-              process.exit(1);
-            });')"
-          # The first boot on a fresh runner takes minutes; let it run during the build.
-          xcrun simctl boot "$udid"
-          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       - name: Build release app for the simulator
         run: |
           set -o pipefail
@@ -220,7 +254,24 @@ jobs:
             -derivedDataPath ios/build \
             CODE_SIGNING_ALLOWED=NO \
             build | xcbeautify --renderer github-actions
+          ccache --show-stats
 
+      - name: Boot simulator
+        run: |
+          udid="$(xcrun simctl list devices available --json | node --eval '
+            let s = ""; process.stdin.on("data", c => (s += c)).on("end", () => {
+              const runtimes = Object.entries(JSON.parse(s).devices)
+                .filter(([r]) => r.includes("iOS"))
+                .sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true }));
+              for (const [, devices] of runtimes) {
+                const d = devices.find(d => /^iPhone \d+$/.test(d.name)) ?? devices.find(d => d.name.startsWith("iPhone"));
+                if (d) { console.error(`Using ${d.name} (${d.udid})`); console.log(d.udid); return; }
+              }
+              process.exit(1);
+            });')"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       - name: Install Maestro
         run: scripts/ci/install-maestro.sh
       - name: Run smoke test on simulator
@@ -228,7 +279,6 @@ jobs:
           # Maestro's XCTest driver can start slowly right after a first boot.
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
-          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
           app=ios/build/Build/Products/Release-iphonesimulator/RnStarterMedusa.app
           app_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
           xcrun simctl install "$SIMULATOR_UDID" "$app"
