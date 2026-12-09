@@ -29,9 +29,7 @@ target 'RnStarterMedusa' do
       installer,
       config[:reactNativePath],
       :mac_catalyst_enabled => false,
-      # Set USE_CCACHE=1 to compile C, C++ and Objective-C through ccache
-      # (install it with `brew install ccache`). CI uses this.
-      :ccache_enabled => ENV['USE_CCACHE'] == '1',
+      # :ccache_enabled => true
     )
   end
 end

@@ -39,11 +39,16 @@ function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         };
 
         const iconName = iconMap[route.name];
+        const tabLabel = l10n.getString(label);
 
         return (
           <TouchableNativeFeedback
             key={route.key}
             onPress={onPress}
+            accessibilityRole="tab"
+            accessibilityLabel={tabLabel}
+            accessibilityState={{ selected: isFocused }}
+            testID={`tab-${route.name}`}
             className="flex-1 "
           >
             <View className="flex-1 h-16 justify-center items-center gap-[1px]">
@@ -57,7 +62,7 @@ function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                   isFocused ? 'text-primary font-content-bold' : 'text-content'
                 }`}
               >
-                {l10n.getString(label)}
+                {tabLabel}
               </Text>
             </View>
           </TouchableNativeFeedback>

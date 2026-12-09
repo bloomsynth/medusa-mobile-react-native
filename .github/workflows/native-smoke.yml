@@ -147,9 +147,6 @@ jobs:
     name: iOS build and smoke test
     runs-on: macos-26
     timeout-minutes: 120
-    env:
-      USE_CCACHE: '1'
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -199,14 +196,6 @@ jobs:
             echo "STRIPE_PUBLISHABLE_KEY="
           } > .env
 
-      - name: Install ccache
-        run: brew install ccache
-      - name: Cache ccache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .ccache
-          key: ios-ccache-${{ github.run_id }}
-          restore-keys: ios-ccache-
       - name: Cache CocoaPods
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -242,6 +231,15 @@ jobs:
           path: build/pods
           retention-days: 14
 
+      # Xcode 26 compilation caching covers Swift (including the Stripe SDK) and
+      # clang. The cache lives in the derived data folder; only it is restored,
+      # so every build is clean but can reuse unchanged compile outputs.
+      - name: Cache Xcode compilation outputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ios/build/CompilationCache.noindex
+          key: ios-compilation-cache-${{ github.run_id }}
+          restore-keys: ios-compilation-cache-
       - name: Build release app for the simulator
         run: |
           set -o pipefail
@@ -253,8 +251,11 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath ios/build \
             CODE_SIGNING_ALLOWED=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            SWIFT_ENABLE_COMPILE_CACHE=YES \
+            CLANG_ENABLE_COMPILE_CACHE=YES \
             build | xcbeautify --renderer github-actions
-          ccache --show-stats
+          du -sh ios/build/* || true
 
       - name: Boot simulator
         run: |
@@ -282,7 +283,12 @@ jobs:
           app=ios/build/Build/Products/Release-iphonesimulator/RnStarterMedusa.app
           app_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
           xcrun simctl install "$SIMULATOR_UDID" "$app"
-          maestro --device "$SIMULATOR_UDID" test --env APP_ID="$app_id" --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro
+          maestro --device "$SIMULATOR_UDID" test --env APP_ID="$app_id" --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro || {
+            echo "::group::Screen elements at failure"
+            maestro --device "$SIMULATOR_UDID" hierarchy --compact || true
+            echo "::endgroup::"
+            exit 1
+          }
 
       - name: Upload smoke test results
         if: ${{ !cancelled() }}

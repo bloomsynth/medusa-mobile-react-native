@@ -5,6 +5,8 @@
 # Run locally against a seeded backend with an installed release build, passing
 # the Android applicationId or iOS bundle identifier:
 #   maestro test -e APP_ID=<app id> e2e/maestro
+# On iOS a touchable's text is merged into one accessibility label with its
+# other content, so text inside cards is matched with .* around it.
 appId: ${APP_ID}
 name: Smoke test
 ---
@@ -16,24 +18,28 @@ name: Smoke test
 - takeScreenshot: 01-home
 
 # Main tabs, with categories from the backend.
-- tapOn: 'Categories'
+- tapOn:
+    id: 'tab-Categories'
 - extendedWaitUntil:
-    visible: 'Shirts'
+    visible: '.*Shirts.*'
     timeout: 30000
 - takeScreenshot: 02-categories
-- tapOn: 'Collections'
+- tapOn:
+    id: 'tab-Collections'
 - takeScreenshot: 03-collections
-- tapOn: 'Profile'
+- tapOn:
+    id: 'tab-Profile'
 - assertVisible: 'Sign in to view your profile and orders'
 - takeScreenshot: 04-profile
-- tapOn: 'Home'
+- tapOn:
+    id: 'tab-Home'
 
 # Catalog from the backend, then product detail.
 - scrollUntilVisible:
-    element: 'Medusa Sweatpants'
+    element: '.*Medusa Sweatpants.*'
     direction: DOWN
     timeout: 60000
-- tapOn: 'Medusa Sweatpants'
+- tapOn: '.*Medusa Sweatpants.*'
 - extendedWaitUntil:
     visible: 'Select Size'
     timeout: 30000
@@ -41,7 +47,7 @@ name: Smoke test
 
 # Add a variant to the cart and open the cart.
 - tapOn: 'M'
-- tapOn: 'Add to cart'
+- tapOn: '.*Add to cart.*'
 - extendedWaitUntil:
     visible: 'View cart'
     timeout: 30000
@@ -49,5 +55,5 @@ name: Smoke test
 - extendedWaitUntil:
     visible: 'Checkout'
     timeout: 30000
-- assertVisible: 'Medusa Sweatpants'
+- assertVisible: '.*Medusa Sweatpants.*'
 - takeScreenshot: 06-cart

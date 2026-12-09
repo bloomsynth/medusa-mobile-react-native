@@ -155,10 +155,9 @@ an iOS simulator. The flow checks that the app starts, the catalog and categorie
 load, the main tabs render, and a product variant can be added to the cart.
 
 Screenshots, Maestro debug output, and the backend log are uploaded as workflow
-artifacts. CI caches Gradle outputs, the emulator snapshot, CocoaPods, iOS
-compiler output (ccache, enabled in the Podfile with `USE_CCACHE=1`), and the
-backend's dependencies. Gradle and ccache caches written on `main` speed up later
-pull requests. If `pod install` changes `ios/Podfile.lock` or the Xcode project, the
+artifacts. CI caches Gradle outputs, the emulator snapshot, CocoaPods, Xcode
+compilation outputs, and the backend's dependencies. The Gradle cache is saved only
+from `main`, so it speeds up later pull requests. If `pod install` changes `ios/Podfile.lock` or the Xcode project, the
 iOS job adds a warning and uploads the changes as the `ios-pod-install-changes`
 artifact; commit them with the dependency change.
 
