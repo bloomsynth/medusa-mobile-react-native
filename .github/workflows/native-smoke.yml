@@ -5,10 +5,13 @@ name: Native smoke test
 # in e2e/maestro on an Android emulator and an iOS simulator. Dependency, React
 # Native, and Medusa upgrades rely on this to catch native build and runtime
 # breakage that lint, types, and Jest cannot.
+#
+# It takes 20-45 minutes, so it does not run on every pull request or push. Run
+# it from the Actions tab (or `gh workflow run`): on main before each release,
+# and on a branch that changes native code, such as a React Native upgrade, to
+# check it and get its Podfile.lock. Runs on main save the caches (Gradle, Xcode
+# compilation, CocoaPods) that runs on other branches restore.
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -129,6 +132,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            adb shell settings put global hide_error_dialogs 1
             adb install -r android/app/build/outputs/apk/release/app-release.apk
             maestro test --env APP_ID=$(sed -n 's/^ *applicationId "\(.*\)"$/\1/p' android/app/build.gradle) --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro || (maestro hierarchy --compact; exit 1)
 

@@ -12,6 +12,13 @@ name: Smoke test
 ---
 - launchApp:
     clearState: true
+# A freshly restored emulator can show a system "isn't responding" dialog over
+# the app (CI also hides these); wait it out if one appears.
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: 'Wait'
 - extendedWaitUntil:
     visible: 'Search products'
     timeout: 60000
