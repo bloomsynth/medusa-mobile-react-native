@@ -53,7 +53,9 @@ regression tests for changed business behavior; test observable outcomes.
 Jest mocks native modules and API calls. Passing Jest does not establish native
 build, hit-area, animation, or live backend compatibility. For UI changes, check
 the affected flow on a device or emulator. For dependency/native changes, also
-build the affected platform and exercise the affected integrations. The
+build the affected platform and exercise the affected integrations. CI builds
+both platforms and runs the Maestro smoke flows in `e2e/maestro` on every pull
+request; see [Native smoke test](docs/development.md#native-smoke-test). The
 [development guide](docs/development.md#manual-validation) lists the key flows.
 
 Keep changes scoped to the request and preserve unrelated work. Keep environment

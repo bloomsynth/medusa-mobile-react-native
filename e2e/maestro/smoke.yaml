@@ -1,0 +1,70 @@
+# Native smoke test: the app starts, loads the seeded Medusa catalog, and the
+# main screens and the add-to-cart flow render. Runs in CI on an Android
+# emulator and an iOS simulator against scripts/ci/medusa-backend.sh.
+#
+# Run locally against a seeded backend with an installed release build, passing
+# the Android applicationId or iOS bundle identifier:
+#   maestro test -e APP_ID=<app id> e2e/maestro
+# On iOS a touchable's text is merged into one accessibility label with its
+# other content, so text inside cards is matched with .* around it.
+appId: ${APP_ID}
+name: Smoke test
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Search products'
+    timeout: 60000
+- takeScreenshot: 01-home
+
+# Main tabs, with categories from the backend.
+- tapOn:
+    id: 'tab-Categories'
+- extendedWaitUntil:
+    visible: '.*Shirts.*'
+    timeout: 30000
+- takeScreenshot: 02-categories
+- tapOn:
+    id: 'tab-Collections'
+- takeScreenshot: 03-collections
+- tapOn:
+    id: 'tab-Profile'
+- assertVisible: 'Sign in to view your profile and orders'
+- takeScreenshot: 04-profile
+- tapOn:
+    id: 'tab-Home'
+
+# Catalog from the backend: find a product with search, then open it.
+# Any product card with a region price; which products show first varies.
+- extendedWaitUntil:
+    visible: '.*€10\.00.*'
+    timeout: 30000
+- tapOn: 'Search products'
+- tapOn:
+    id: 'search-input'
+- inputText: 'Sweatpants'
+# Submitting closes the keyboard; with it open, the first tap on a result only
+# dismisses the keyboard.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: '.*Medusa Sweatpants.*'
+    timeout: 30000
+- takeScreenshot: 05-search
+- tapOn: '.*Medusa Sweatpants.*'
+- extendedWaitUntil:
+    visible: 'Select Size'
+    timeout: 30000
+- takeScreenshot: 06-product
+
+# Add a variant to the cart and open the cart.
+- tapOn: 'M'
+- tapOn: '.*Add to cart.*'
+- extendedWaitUntil:
+    visible: 'View cart'
+    timeout: 30000
+- tapOn: 'View cart'
+- extendedWaitUntil:
+    visible: 'Checkout'
+    timeout: 30000
+- assertVisible: '.*Medusa Sweatpants.*'
+- takeScreenshot: 07-cart

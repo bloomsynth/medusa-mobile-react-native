@@ -107,6 +107,18 @@ android {
     }
 }
 
+// The React Native Gradle plugin allows cleartext (http://) traffic only in
+// debuggable builds. The CI smoke test installs a release build that talks to a
+// local http:// Medusa backend, so it passes -PallowCleartextTraffic=true.
+// Builds without that property keep the HTTPS-only release default.
+if (project.findProperty("allowCleartextTraffic") == "true") {
+    androidComponents {
+        onVariants(selector().withBuildType("release")) { variant ->
+            variant.manifestPlaceholders.put("usesCleartextTraffic", "true")
+        }
+    }
+}
+
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
