@@ -184,7 +184,7 @@ describe('customizeProject', () => {
   test('renames the native module, Xcode project, and Podfile target', () => {
     expect(JSON.parse(read(project, 'app.json')).name).toBe('AcmeShop');
     expect(read(project, 'ios/Podfile')).toContain("target 'AcmeShop' do");
-    expect(read(project, 'ios/AcmeShop/AppDelegate.swift')).toContain(
+    expect(read(project, 'ios/AcmeShop/SceneDelegate.swift')).toContain(
       'withModuleName: "AcmeShop"',
     );
     expect(

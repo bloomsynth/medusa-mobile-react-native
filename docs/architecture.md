@@ -66,15 +66,15 @@ Preserve the inner touch area while changing wrapper animation or layout.
 
 ## Dependency constraints
 
-These constraints describe the current React Native 0.87.1 setup. Recheck them
+These constraints describe the current React Native 0.88.2 setup. Recheck them
 against installed package metadata and upstream release notes when upgrading.
 `package-lock.json` is the installation source of truth; a newer release alone
 is not evidence that an ecosystem upgrade is compatible.
 
 | Packages                                                        | Current constraint and reason                                                                  |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| React and react-test-renderer                                   | Both pinned to 19.2.3 to match RN's embedded renderer                                          |
-| React Native and its Babel/Metro/ESLint/Jest/TypeScript configs | Keep the RN package family aligned at 0.87.1; use a compatible community CLI                   |
+| React and react-test-renderer                                   | Both pinned to 19.3.0 to match RN's embedded renderer                                          |
+| React Native and its Babel/Metro/ESLint/Jest/TypeScript configs | Keep the RN package family aligned at 0.88.2; use a compatible community CLI                   |
 | Community CLI and its Android/iOS platform packages             | Keep all three on one release (currently 21.0.0) so only one copy of the CLI is installed      |
 | ESLint                                                          | Stay on 9.x: RN's ESLint config declares support for 8.x or 9.x                                |
 | TypeScript                                                      | Current parser support is `>=4.8.4 <6.1.0`; keep TS below 6.1 while that applies               |
