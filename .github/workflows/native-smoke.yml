@@ -180,6 +180,10 @@ jobs:
           cp ios/Podfile.lock build/pods/
           echo "::warning title=Podfile.lock is out of date::pod install changed the iOS project. Download the ios-pod-install-changes artifact and commit its Podfile.lock (or apply pod-install.patch)."
           git diff --stat -- ios
+          # Also print the patch, for tools that can read logs but not artifacts.
+          echo "::group::pod-install.patch"
+          cat build/pods/pod-install.patch
+          echo "::endgroup::"
       - name: Upload pod install changes
         if: ${{ hashFiles('build/pods/pod-install.patch') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -188,6 +192,22 @@ jobs:
           path: build/pods
           retention-days: 14
 
+      - name: Start booting the simulator
+        run: |
+          udid="$(xcrun simctl list devices available --json | node --eval '
+            let s = ""; process.stdin.on("data", c => (s += c)).on("end", () => {
+              const runtimes = Object.entries(JSON.parse(s).devices)
+                .filter(([r]) => r.includes("iOS"))
+                .sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true }));
+              for (const [, devices] of runtimes) {
+                const d = devices.find(d => /^iPhone \d+$/.test(d.name)) ?? devices.find(d => d.name.startsWith("iPhone"));
+                if (d) { console.error(`Using ${d.name} (${d.udid})`); console.log(d.udid); return; }
+              }
+              process.exit(1);
+            });')"
+          # The first boot on a fresh runner takes minutes; let it run during the build.
+          xcrun simctl boot "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       - name: Build release app for the simulator
         run: |
           set -o pipefail
@@ -203,24 +223,12 @@ jobs:
 
       - name: Install Maestro
         run: scripts/ci/install-maestro.sh
-      - name: Boot simulator
-        run: |
-          udid="$(xcrun simctl list devices available --json | node --eval '
-            let s = ""; process.stdin.on("data", c => (s += c)).on("end", () => {
-              const runtimes = Object.entries(JSON.parse(s).devices)
-                .filter(([r]) => r.includes("iOS"))
-                .sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true }));
-              for (const [, devices] of runtimes) {
-                const d = devices.find(d => /^iPhone \d+$/.test(d.name)) ?? devices.find(d => d.name.startsWith("iPhone"));
-                if (d) { console.error(`Using ${d.name} (${d.udid})`); console.log(d.udid); return; }
-              }
-              process.exit(1);
-            });')"
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
-          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       - name: Run smoke test on simulator
+        env:
+          # Maestro's XCTest driver can start slowly right after a first boot.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
           app=ios/build/Build/Products/Release-iphonesimulator/RnStarterMedusa.app
           app_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
           xcrun simctl install "$SIMULATOR_UDID" "$app"
