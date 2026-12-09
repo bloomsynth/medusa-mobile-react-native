@@ -6,30 +6,12 @@ name: Native smoke test
 # Native, and Medusa upgrades rely on this to catch native build and runtime
 # breakage that lint, types, and Jest cannot.
 #
-# It takes 15-45 minutes, so pull requests run it only when dependencies, native
-# projects, build configuration, or the smoke test itself change. Run it by hand
-# from the Actions tab for anything else. The weekly run on main also refreshes
-# the caches (Gradle, Xcode compilation, CocoaPods) that pull requests restore.
+# It takes 20-45 minutes, so it does not run on every pull request or push. Run
+# it from the Actions tab (or `gh workflow run`): on main before each release,
+# and on a branch that changes native code, such as a React Native upgrade, to
+# check it and get its Podfile.lock. Runs on main save the caches (Gradle, Xcode
+# compilation, CocoaPods) that runs on other branches restore.
 on:
-  pull_request:
-    paths:
-      - package.json
-      - package-lock.json
-      - android/**
-      - ios/**
-      - Gemfile
-      - Gemfile.lock
-      - app.json
-      - index.js
-      - babel.config.js
-      - metro.config.js
-      - react-native.config.js
-      - e2e/**
-      - scripts/ci/**
-      - .github/workflows/native-smoke.yml
-  schedule:
-    # Sundays 16:23 UTC (21:53 IST), ahead of Monday's dependency updates.
-    - cron: '23 16 * * 0'
   workflow_dispatch:
 
 permissions:

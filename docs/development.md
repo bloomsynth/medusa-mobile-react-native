@@ -146,9 +146,10 @@ it to `dynamic`. After a dependency change, commit the `ios/Podfile.lock` and
 
 ## Native smoke test
 
-The `Native smoke test` workflow (`.github/workflows/native-smoke.yml`) runs on
-pull requests that change dependencies, native projects, build configuration, or
-the smoke test; weekly on `main`; and on demand from the Actions tab. For each
+The `Native smoke test` workflow (`.github/workflows/native-smoke.yml`) takes 20
+to 45 minutes, so it runs only on demand: on `main` before each GitHub release,
+and on a branch that changes native code, such as a React Native upgrade. Start it
+from the Actions tab or with `gh workflow run native-smoke.yml --ref <branch>`. For each
 platform it starts a Medusa backend with the starter's demo seed, at the version
 `@medusajs/js-sdk` is pinned to (`scripts/ci/medusa-backend.sh`), builds a release
 app pointed at it, and runs the [Maestro](https://maestro.dev) flows in
@@ -158,9 +159,9 @@ finds a product, and a variant can be added to the cart.
 
 Screenshots, Maestro debug output, and the backend log are uploaded as workflow
 artifacts. CI caches Gradle outputs, the emulator snapshot, CocoaPods, Xcode
-compilation outputs, and the backend's dependencies. Caches saved by the weekly
-run on `main` are restored by every pull request; the Gradle cache is saved only
-from `main`. If `pod install` changes `ios/Podfile.lock` or the Xcode project,
+compilation outputs, and the backend's dependencies. Caches saved by runs on
+`main` are restored by runs on other branches; the Gradle cache is saved only from
+`main`. If `pod install` changes `ios/Podfile.lock` or the Xcode project,
 the iOS job adds a warning, prints the patch in its log, and uploads the changes
 as the `ios-pod-install-changes` artifact; commit them with the dependency change.
 
