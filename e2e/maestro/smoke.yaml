@@ -35,8 +35,9 @@ name: Smoke test
     id: 'tab-Home'
 
 # Catalog from the backend: find a product with search, then open it.
+# Any product card with a region price; which products show first varies.
 - extendedWaitUntil:
-    visible: '.*Medusa T-Shirt.*'
+    visible: '.*€10\.00.*'
     timeout: 30000
 - tapOn: 'Search products'
 - tapOn:
