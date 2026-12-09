@@ -42,6 +42,9 @@ name: Smoke test
 - tapOn:
     id: 'search-input'
 - inputText: 'Sweatpants'
+# Submitting closes the keyboard; with it open, the first tap on a result only
+# dismisses the keyboard.
+- pressKey: Enter
 - extendedWaitUntil:
     visible: '.*Medusa Sweatpants.*'
     timeout: 30000

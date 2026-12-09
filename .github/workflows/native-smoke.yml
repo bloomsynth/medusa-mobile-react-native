@@ -130,7 +130,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r android/app/build/outputs/apk/release/app-release.apk
-            maestro test --env APP_ID=$(sed -n 's/^ *applicationId "\(.*\)"$/\1/p' android/app/build.gradle) --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro
+            maestro test --env APP_ID=$(sed -n 's/^ *applicationId "\(.*\)"$/\1/p' android/app/build.gradle) --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro || (maestro hierarchy --compact; exit 1)
 
       - name: Upload smoke test results
         if: ${{ !cancelled() }}
