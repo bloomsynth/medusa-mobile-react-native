@@ -165,6 +165,15 @@ compilation outputs, and the backend's dependencies. Caches saved by runs on
 the iOS job adds a warning, prints the patch in its log, and uploads the changes
 as the `ios-pod-install-changes` artifact; commit them with the dependency change.
 
+The iOS job needs a hosted macOS runner, and during runner shortages GitHub can
+give up before the job starts ("The job was not acquired by Runner of type
+hosted"). The `Native smoke test retry` workflow
+(`.github/workflows/native-smoke-retry.yml`) watches for that: when a run fails
+only because jobs got no runner, it re-runs them up to 3 attempts in all. A job
+that ran and failed is never re-run. If a job still gets no runner, the retry
+run's summary lists it as not verified; a release can then go out with that
+platform marked as not verified, but never with a failed job.
+
 To run the flow locally, start a seeded backend, put its URL and publishable key
 in `.env`, install a release build on an emulator or simulator, then run
 `maestro test -e APP_ID=<id> e2e/maestro` with the Android `applicationId` or the

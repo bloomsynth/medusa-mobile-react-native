@@ -1,0 +1,39 @@
+name: Native smoke test retry
+
+# The iOS job of the Native smoke test needs a hosted macOS runner, and during
+# runner shortages GitHub gives up with "The job was not acquired by Runner of
+# type hosted" before the job starts. When a Native smoke test run fails only
+# that way, this re-runs its failed jobs (5 minutes later, up to 3 attempts in
+# all) and waits for each attempt. Runs that fail a build or test step are not
+# re-run. If a job still gets no runner, the summary of this run says so, and the
+# job counts as not verified rather than failed.
+on:
+  workflow_run:
+    workflows: [Native smoke test]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+concurrency:
+  group: native-smoke-retry-${{ github.event.workflow_run.id }}
+
+jobs:
+  retry:
+    name: Re-run jobs that got no runner
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    # The hosted-runner maximum; three iOS attempts usually take under 3 hours.
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Re-run jobs that got no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          MAX_ATTEMPTS: '3'
+        run: scripts/ci/retry-without-runner.sh

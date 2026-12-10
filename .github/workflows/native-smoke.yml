@@ -11,6 +11,9 @@ name: Native smoke test
 # and on a branch that changes native code, such as a React Native upgrade, to
 # check it and get its Podfile.lock. Runs on main save the caches (Gradle, Xcode
 # compilation, CocoaPods) that runs on other branches restore.
+#
+# When a job fails only because no hosted runner picked it up (macOS runner
+# shortages), native-smoke-retry.yml re-runs it.
 on:
   workflow_dispatch:
 
