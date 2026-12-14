@@ -3,9 +3,13 @@ buildscript {
         buildToolsVersion = "37.0.0"
         minSdkVersion = 24
         compileSdkVersion = 37
-        targetSdkVersion = 36
-        ndkVersion = "27.1.12297006"
-        kotlinVersion = "2.2.10"
+        targetSdkVersion = 37
+        ndkVersion = "28.2.13676358"
+        kotlinVersion = "2.3.21"
+        // AsyncStorage picks a KSP version from a table that stops at Kotlin
+        // 2.2.20 and otherwise falls back to KSP 1.0.28, which fails with
+        // Kotlin 2.3. KSP 2.3+ no longer tracks the Kotlin version.
+        kspVersion = "2.3.15"
     }
     repositories {
         google()
