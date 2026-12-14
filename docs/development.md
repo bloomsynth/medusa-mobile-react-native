@@ -187,6 +187,26 @@ builds allow `http://` backends only when built with
 `-PallowCleartextTraffic=true`. Flows select elements by visible English copy;
 update them when that copy changes.
 
+## Releases
+
+Releases are GitHub releases tagged `v<version>`, where the version is the one in
+the root `package.json`. The `Release` workflow (`.github/workflows/release.yml`)
+checks the tag against `package.json` and publishes the release, marked as latest
+(a tag with a hyphen, such as `v1.3.0-rc.1`, becomes a prerelease). Its notes
+start with the notes you give, or an annotated tag's message after its first
+line, and GitHub's generated notes follow.
+
+Either push the tag, or run the workflow from the Actions tab and let it create
+the tag:
+
+```sh
+gh workflow run release.yml -f tag=v1.3.0 -f target=<commit SHA> -f notes="$(cat notes.md)"
+```
+
+A tag push runs the workflow file at the tagged commit, so for a tag whose commit
+predates the workflow, run it by hand instead. `create-medusa-mobile@<version>`
+tags are separate: they publish the CLI to npm.
+
 ## Watchman troubleshooting
 
 Jest does not use Watchman in `test:ci`. If Metro fails because the host's Watchman
