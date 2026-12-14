@@ -144,6 +144,11 @@ fails with a `[stripe-react-native]` error. Leave `USE_FRAMEWORKS` unset or set
 it to `dynamic`. After a dependency change, commit the `ios/Podfile.lock` and
 `ios/RnStarterMedusa.xcodeproj` changes that `pod install` makes.
 
+After a React Native upgrade, delete `ios/Pods` before `pod install`. CocoaPods
+keeps its cached copy of the `React-Core-prebuilt` podspec, so an existing
+`ios/Pods` keeps the previous version's prebuilt React Native core, and the
+build fails with missing `React/...` headers.
+
 ## Native smoke test
 
 The `Native smoke test` workflow (`.github/workflows/native-smoke.yml`) takes 20

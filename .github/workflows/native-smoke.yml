@@ -203,14 +203,21 @@ jobs:
             echo "STRIPE_PUBLISHABLE_KEY="
           } > .env
 
+      # CocoaPods does not re-read podspecs referenced with :podspec (such as
+      # React-Core-prebuilt) when ios/Pods/Local Podspecs already has them, so
+      # Pods restored from another React Native version keep that version's
+      # prebuilt core. Scope the cache to the installed React Native version.
+      - name: Read the React Native version
+        id: rn
+        run: echo "version=$(node -p "require('react-native/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache CocoaPods
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ios/Pods
             ~/Library/Caches/CocoaPods
-          key: ios-pods-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'package-lock.json') }}
-          restore-keys: ios-pods-
+          key: ios-pods-rn${{ steps.rn.outputs.version }}-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'package-lock.json') }}
+          restore-keys: ios-pods-rn${{ steps.rn.outputs.version }}-
       - name: Install pods
         working-directory: ios
         run: bundle exec pod install
