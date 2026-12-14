@@ -220,7 +220,18 @@ jobs:
           restore-keys: ios-pods-rn${{ steps.rn.outputs.version }}-
       - name: Install pods
         working-directory: ios
-        run: bundle exec pod install
+        # When React Native is upgraded, Podfile.lock still pins the previous
+        # versions of the pods that React Native declares with :podspec
+        # (React-Core-prebuilt, ReactNativeDependencies, hermes-engine), and
+        # pod install refuses to resolve them. Update just those pods; the next
+        # step then prints the Podfile.lock change to commit.
+        run: |
+          if bundle exec pod install; then
+            exit 0
+          fi
+          podspec_pods=$(ruby -ryaml -e 'puts YAML.load_file("Podfile.lock", permitted_classes: [Symbol]).fetch("EXTERNAL SOURCES", {}).select { |_, v| v.key?(:podspec) }.keys.join(" ")')
+          echo "::warning title=pod install failed::Updating the pods that React Native declares with :podspec: $podspec_pods"
+          bundle exec pod update $podspec_pods --no-repo-update
       - name: Check that pod install left the iOS project unchanged
         id: pods
         run: |
