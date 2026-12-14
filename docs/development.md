@@ -190,21 +190,22 @@ update them when that copy changes.
 ## Releases
 
 Releases are GitHub releases tagged `v<version>`, where the version is the one in
-the root `package.json`. Pushing the tag runs the `Release` workflow
-(`.github/workflows/release.yml`), which checks the tag against `package.json`
-and publishes the release, marked as latest (a tag with a hyphen, such as
-`v1.3.0-rc.1`, becomes a prerelease). An annotated tag's message, after its first
-line, starts the release notes, and GitHub's generated notes follow:
+the root `package.json`. The `Release` workflow (`.github/workflows/release.yml`)
+checks the tag against `package.json` and publishes the release, marked as latest
+(a tag with a hyphen, such as `v1.3.0-rc.1`, becomes a prerelease). Its notes
+start with the notes you give, or an annotated tag's message after its first
+line, and GitHub's generated notes follow.
+
+Either push the tag, or run the workflow from the Actions tab and let it create
+the tag:
 
 ```sh
-git tag -a v1.3.0 -F notes.md <commit>   # first line of notes.md: v1.3.0
-git push origin v1.3.0
+gh workflow run release.yml -f tag=v1.3.0 -f target=<commit SHA> -f notes="$(cat notes.md)"
 ```
 
-A tag push runs the workflow file at the tagged commit. To release a tag whose
-commit predates the workflow, or to retry, run it from the Actions tab or with
-`gh workflow run release.yml -f tag=<tag>`. `create-medusa-mobile@<version>` tags
-are separate: they publish the CLI to npm.
+A tag push runs the workflow file at the tagged commit, so for a tag whose commit
+predates the workflow, run it by hand instead. `create-medusa-mobile@<version>`
+tags are separate: they publish the CLI to npm.
 
 ## Watchman troubleshooting
 
