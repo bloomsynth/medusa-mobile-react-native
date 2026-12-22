@@ -137,7 +137,7 @@ jobs:
           script: |
             adb shell settings put global hide_error_dialogs 1
             adb install -r android/app/build/outputs/apk/release/app-release.apk
-            maestro test --env APP_ID=$(sed -n 's/^ *applicationId "\(.*\)"$/\1/p' android/app/build.gradle) --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro || (maestro hierarchy --compact; exit 1)
+            maestro test --env APP_ID=$(sed -n 's/^ *applicationId "\(.*\)"$/\1/p' android/app/build.gradle) --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro || (cat build/maestro/report.xml; find build/maestro/debug -name maestro.log -exec tail -n 80 {} \;; maestro hierarchy --compact; exit 1)
 
       - name: Upload smoke test results
         if: ${{ !cancelled() }}
@@ -309,6 +309,11 @@ jobs:
           app_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
           xcrun simctl install "$SIMULATOR_UDID" "$app"
           maestro --device "$SIMULATOR_UDID" test --env APP_ID="$app_id" --format junit --output build/maestro/report.xml --test-output-dir build/maestro --debug-output build/maestro/debug e2e/maestro || {
+            # Artifacts can't always be downloaded, so print which step failed.
+            echo "::group::Maestro report and log"
+            cat build/maestro/report.xml || true
+            find build/maestro/debug -name maestro.log -exec tail -n 80 {} \; || true
+            echo "::endgroup::"
             echo "::group::Screen elements at failure"
             maestro --device "$SIMULATOR_UDID" hierarchy --compact || true
             echo "::endgroup::"
