@@ -2117,7 +2117,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNGestureHandler (3.5.1):
+  - RNGestureHandler (3.5.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2143,7 +2143,7 @@ PODS:
     - ReactNativeDependencies
     - RNWorklets (>= 0.8.0)
     - Yoga
-  - RNReanimated (4.8.1):
+  - RNReanimated (4.9.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2167,38 +2167,12 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - RNReanimated/apple (= 4.8.1)
-    - RNReanimated/common (= 4.8.1)
-    - RNReanimated/view (= 4.8.1)
+    - RNReanimated/apple (= 4.9.0)
+    - RNReanimated/common (= 4.9.0)
+    - RNReanimated/view (= 4.9.0)
     - RNWorklets
     - Yoga
-  - RNReanimated/apple (4.8.1):
-    - hermes-engine
-    - RCTRequired
-    - RCTTypeSafety
-    - React-bridging
-    - React-Core
-    - React-Core-prebuilt
-    - React-cxxstableapi
-    - React-debug
-    - React-Fabric
-    - React-FabricImage
-    - React-featureflags
-    - React-graphics
-    - React-hermes
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-renderercss
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/core
-    - ReactNativeDependencies
-    - RNWorklets
-    - Yoga
-  - RNReanimated/common (4.8.1):
+  - RNReanimated/apple (4.9.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2224,7 +2198,33 @@ PODS:
     - ReactNativeDependencies
     - RNWorklets
     - Yoga
-  - RNReanimated/view (4.8.1):
+  - RNReanimated/common (4.9.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-FabricImage
+    - React-featureflags
+    - React-graphics
+    - React-hermes
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - RNWorklets
+    - Yoga
+  - RNReanimated/view (4.9.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2301,7 +2301,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNWorklets (0.14.2):
+  - RNWorklets (0.15.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2325,10 +2325,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - RNWorklets/apple (= 0.14.2)
-    - RNWorklets/common (= 0.14.2)
+    - RNWorklets/apple (= 0.15.0)
+    - RNWorklets/common (= 0.15.0)
     - Yoga
-  - RNWorklets/apple (0.14.2):
+  - RNWorklets/apple (0.15.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2353,7 +2353,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNWorklets/common (0.14.2):
+  - RNWorklets/common (0.15.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2380,7 +2380,7 @@ PODS:
     - Yoga
   - SocketRocket (0.7.1):
     - ReactNativeDependencies
-  - stripe-react-native (0.88.0):
+  - stripe-react-native (0.88.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2403,10 +2403,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - stripe-react-native/Core (= 0.88.0)
-    - stripe-react-native/NewArch (= 0.88.0)
+    - stripe-react-native/Core (= 0.88.1)
+    - stripe-react-native/NewArch (= 0.88.1)
     - Yoga
-  - stripe-react-native/Core (0.88.0):
+  - stripe-react-native/Core (0.88.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2430,7 +2430,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - stripe-react-native/NewArch (0.88.0):
+  - stripe-react-native/NewArch (0.88.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2841,12 +2841,12 @@ SPEC CHECKSUMS:
   ReactCommon: 08a74d480097e3f7e21006b77f4c6d37b1f73e57
   ReactNativeDependencies: 890532ff89b1599792ad71429ec6a2b4f47a5907
   RNCPicker: f65782d58297c1dad3f6818303b59bc9f428aa66
-  RNGestureHandler: 960a55215b22309052e9d8820d978d08315f58b1
-  RNReanimated: d84e30d689b7062875bc4c1f854b05ece131dbd8
+  RNGestureHandler: 11dfd920168c2393e2541e9c26c349c544e7af4d
+  RNReanimated: 62b8e7e907910f43142856af20adec5756c0aa12
   RNScreens: 90833826e94a3b4b28692173db6f01267ec1afac
-  RNWorklets: 20cace09bd7b430d48afa3265de2b39d0158a281
+  RNWorklets: c34a485888c9b7534b1e6be76e8d8bc8dd7935ed
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
-  stripe-react-native: 3f5e63330be4865e623318a0a21ddc3fbd730096
+  stripe-react-native: 72d2718864c0d077ed6ff225d81ccf594e6eed50
   Yoga: d1c536142c5ff8ec8cd856ab2a7c227a1d875c8e
 
 PODFILE CHECKSUM: 815ff1dcc9d1ec91b9998aaf3b23b2deceb53546
