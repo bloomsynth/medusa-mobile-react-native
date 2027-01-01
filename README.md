@@ -5,6 +5,8 @@
 **The open-source React Native storefront for Medusa v2.**<br />
 Browsing, search, cart, checkout, accounts, and themes are ready on day one, so you can ship your store's iOS and Android app faster.
 
+Made by [BloomSynth](https://bloomsynth.com/medusa-mobile/).
+
 [![GitHub stars](https://img.shields.io/github/stars/bloomsynth/medusa-mobile-react-native?style=flat&logo=github)](https://github.com/bloomsynth/medusa-mobile-react-native/stargazers)
 [![Verify](https://github.com/bloomsynth/medusa-mobile-react-native/actions/workflows/verify.yml/badge.svg)](https://github.com/bloomsynth/medusa-mobile-react-native/actions/workflows/verify.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
